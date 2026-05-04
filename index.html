@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Mardador de Pontos - Placar Dinâmico</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            width: 100%;
+            background: #0f172a;
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.4);
+            overflow: hidden;
+        }
+
+        .screen {
+            padding: 1.5rem;
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .header {
+            background: #1e293b;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            border-bottom: 1px solid #334155;
+        }
+
+        .title {
+            font-size: 1.6rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #f0f9ff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .game-name-display {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #facc15;
+            background: #0f172a;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            display: inline-block;
+        }
+
+        .main-title {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #facc15, #ef4444);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            margin-bottom: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .btn {
+            background: #334155;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: #f1f5f9;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary { background: #4f46e5; }
+        .btn-primary:hover { background: #6366f1; transform: translateY(-2px); }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #ef4444; }
+        .btn-warning { background: #f59e0b; }
+        .btn-reset { background: #475569; border: 1px solid #64748b; }
+        .btn-success { background: #10b981; }
+        .btn-start-large {
+            background: #10b981;
+            font-size: 1.2rem;
+            padding: 14px 32px;
+            width: 100%;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .btn-start-large:hover { background: #059669; transform: translateY(-2px); }
+
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #cbd5e1; }
+        input, .player-name-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #f1f5f9;
+            font-size: 1rem;
+        }
+
+        .players-config {
+            background: #1e293b;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .players-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .players-header h3 {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .player-row {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+            background: #0f172a;
+            padding: 0.8rem;
+            border-radius: 1rem;
+        }
+
+        .player-row input { flex: 2; background: #1e293b; }
+        .player-row .color-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .match-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .player-card {
+            border-radius: 1.5rem;
+            padding: 1.8rem 1.2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #1e293b;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            border-left: 8px solid;
+        }
+        .player-card:active { transform: scale(0.98); }
+        .player-name-display {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-bottom: 0.8rem;
+            color: #f8fafc;
+        }
+        .player-score {
+            font-size: 4.5rem;
+            font-weight: 800;
+            margin: 0.5rem 0;
+            letter-spacing: 2px;
+        }
+        .undo-score {
+            background: rgba(0,0,0,0.6);
+            border: none;
+            color: #e2e8f0;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.1s;
+            font-weight: 500;
+        }
+        .undo-score:hover { background: #000000aa; }
+
+        .history-list {
+            max-height: 550px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .history-item {
+            background: #1e293b;
+            padding: 1.2rem;
+            border-radius: 1.2rem;
+            border-left: 6px solid #4f46e5;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 0.8rem;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 8px;
+        }
+        .history-game-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #facc15;
+        }
+        .history-rank {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 0.8rem;
+        }
+        .rank-player {
+            background: #0f172a;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-left: 4px solid;
+            color: #f1f5f9;
+        }
+
+        .timer {
+            font-family: monospace;
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: #0f172a;
+            padding: 0.3rem 1.2rem;
+            border-radius: 60px;
+            letter-spacing: 3px;
+            color: #4ade80;
+        }
+
+        .match-header-center {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: #f1f5f9;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            border-left: 5px solid #4f46e5;
+            pointer-events: none;
+        }
+        .toast-notification.show { transform: translateX(-50%) translateY(0); }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal-overlay.active { visibility: visible; opacity: 1; }
+        .modal-card {
+            background: #1e293b;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            max-width: 380px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5);
+            border: 1px solid #475569;
+        }
+        .modal-card h3 { font-size: 1.8rem; margin-bottom: 1rem; color: #facc15; }
+        .modal-card p { margin-bottom: 1.8rem; color: #cbd5e1; }
+        .modal-buttons { display: flex; gap: 1rem; justify-content: center; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+
+        @media (max-width: 700px) {
+            .player-score { font-size: 3rem; }
+            .player-name-display { font-size: 1.2rem; }
+            .match-grid { grid-template-columns: 1fr; }
+            .timer { font-size: 1.2rem; }
+            .main-title { font-size: 1.5rem; }
+            .game-name-display { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- Tela de Configuração -->
+    <div id="configScreen" class="screen active">
+        <div class="header">
+            <span class="title">⚙️ CONFIGURAR PARTIDA</span>
+            <button class="btn" id="viewHistoryBtn">📜 HISTÓRICO</button>
+        </div>
+        <div style="padding: 0.5rem 0;">
+            <div class="main-title">🏆 MARDADOR DE PONTOS 🏆</div>
+            
+            <div class="form-group">
+                <label>🏷️ Nome do Jogo</label>
+                <input type="text" id="gameNameInput" placeholder="Ex: Truco, Vôlei, Uno" value="Partida Rápida">
+            </div>
+            
+            <div id="playersConfigArea" class="players-config"></div>
+            
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button class="btn btn-start-large" id="startMatchBtn">🚀 INICIAR PARTIDA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela de Partida -->
+    <div id="matchScreen" class="screen">
+        <div class="header">
+            <div class="match-header-center">
+                <span class="title">🎮 PARTIDA</span>
+                <span class="game-name-display" id="matchGameNameDisplay">Carregando...</span>
+            </div>
+            <div class="timer" id="timerDisplay">00:00:00</div>
+            <button class="btn btn-warning" id="finishMatchBtn">🏁 FINALIZAR</button>
+        </div>
+        <div id="matchPlayersGrid" class="match-grid"></div>
+        <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1rem;">
+            <button class="btn" id="backToConfigFromMatch">↩️ Voltar (sem salvar)</button>
+        </div>
+    </div>
+
+    <!-- Tela de Histórico -->
+    <div id="historyScreen" class="screen">
+        <div class="header">
+            <span class="title">📋 HISTÓRICO DE PARTIDAS</span>
+            <div class="history-actions">
+                <button class="btn btn-success" id="exportJsonBtn">📥 Exportar JSON</button>
+                <button class="btn btn-success" id="exportCsvBtn">📊 Exportar CSV</button>
+                <button class="btn btn-danger" id="clearHistoryBtn">🗑️ Limpar Histórico</button>
+                <button class="btn" id="backToConfigFromHistory">🏠 VOLTAR</button>
+            </div>
+        </div>
+        <div id="historyList" class="history-list" style="margin-top: 1.5rem;"></div>
+    </div>
+</div>
+
+<div id="toastMsg" class="toast-notification">✨ Mensagem</div>
+<div id="confirmModal" class="modal-overlay">
+    <div class="modal-card">
+        <h3>🏁 Finalizar partida?</h3>
+        <p>O histórico será salvo com a pontuação atual e o tempo decorrido.</p>
+        <div class="modal-buttons">
+            <button class="btn" id="modalCancelBtn">Cancelar</button>
+            <button class="btn btn-primary" id="modalConfirmBtn">Finalizar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para limpar histórico -->
+<div id="clearHistoryModal" class="modal-overlay">
+    <div class="modal-card">
+        <h3>⚠️ Atenção!</h3>
+        <p>Tem certeza que deseja limpar TODO o histórico?<br>Esta ação não pode ser desfeita.</p>
+        <div class="modal-buttons">
+            <button class="btn" id="clearModalCancelBtn">Cancelar</button>
+            <button class="btn btn-danger" id="clearModalConfirmBtn">Sim, Limpar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_HISTORY = "match_history_app";
+    const STORAGE_LAST_CONFIG = "last_match_config";
+    let currentConfig = { gameName: "Partida Rápida", players: [] };
+    let matchActive = false, matchStartTime = null, matchTimerInterval = null, currentPlayersState = [], currentGameName = "";
+    const defaultColors = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec489a", "#14b8a6", "#f97316", "#a855f7", "#06b6d4"];
+
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById("toastMsg");
+        toast.textContent = msg;
+        toast.style.borderLeftColor = isError ? "#ef4444" : "#4f46e5";
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function generateId() { return Date.now() + "-" + Math.random().toString(36).substr(2, 6); }
+
+    function saveCurrentConfigToLocal() {
+        localStorage.setItem(STORAGE_LAST_CONFIG, JSON.stringify({
+            gameName: currentConfig.gameName,
+            players: currentConfig.players
+        }));
+    }
+
+    function resetToTwoPlayers() {
+        currentConfig.players = [
+            { id: generateId(), name: "Player 1", color: defaultColors[0] },
+            { id: generateId(), name: "Player 2", color: defaultColors[1] }
+        ];
+        saveCurrentConfigToLocal();
+        renderConfigScreen();
+        showToast("✅ Resetado para 2 jogadores padrão");
+    }
+
+    function initDefaultPlayers(count) {
+        let players = [];
+        for(let i = 0; i < count; i++) {
+            players.push({ id: generateId(), name: `Player ${i+1}`, color: defaultColors[i % defaultColors.length] });
+        }
+        currentConfig.players = players;
+    }
+
+    function loadLastConfig() {
+        const saved = localStorage.getItem(STORAGE_LAST_CONFIG);
+        if(saved) {
+            try {
+                const cfg = JSON.parse(saved);
+                currentConfig.gameName = cfg.gameName || "Partida Rápida";
+                if(cfg.players && Array.isArray(cfg.players) && cfg.players.length >= 2) {
+                    currentConfig.players = cfg.players;
+                } else initDefaultPlayers(2);
+            } catch(e) { initDefaultPlayers(2); }
+        } else initDefaultPlayers(2);
+        renderConfigScreen();
+    }
+
+    function renderConfigScreen() {
+        const container = document.getElementById("playersConfigArea");
+        const gameNameInput = document.getElementById("gameNameInput");
+        gameNameInput.value = currentConfig.gameName;
+        
+        let html = `
+            <div class="players-header">
+                <h3>🎮 PARTICIPANTES</h3>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn" id="addNewPlayerBtn">➕ Adicionar</button>
+                    <button class="btn btn-reset" id="resetToTwoBtn">🔄 Resetar (2 players)</button>
+                </div>
+            </div>
+        `;
+        
+        currentConfig.players.forEach((player, idx) => {
+            html += `
+                <div class="player-row" data-player-id="${player.id}">
+                    <input type="text" class="player-name-input" value="${escapeHtml(player.name)}" placeholder="Nome" style="flex:2" data-field="name">
+                    <div class="color-preview" style="background-color: ${player.color};" data-color-picker="${idx}"></div>
+                    <input type="color" id="colorPicker_${idx}" value="${player.color}" style="width:0;height:0;opacity:0;position:absolute;" data-color-input="${idx}">
+                    <button class="btn" style="background:#dc2626;" data-remove-player="${player.id}" ${currentConfig.players.length <= 2 ? 'disabled' : ''}>🗑️</button>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+
+        document.querySelectorAll('.player-name-input').forEach(input => {
+            const row = input.closest('.player-row');
+            const playerId = row.dataset.playerId;
+            input.addEventListener('change', (e) => {
+                let newName = e.target.value.trim();
+                if(newName === "") return;
+                const duplicate = currentConfig.players.some(p => p.id !== playerId && p.name.toLowerCase() === newName.toLowerCase());
+                if(duplicate) {
+                    showToast("❌ Nome já existe!", true);
+                    input.value = currentConfig.players.find(p=>p.id===playerId).name;
+                    return;
+                }
+                const player = currentConfig.players.find(p => p.id === playerId);
+                if(player) player.name = newName;
+                saveCurrentConfigToLocal();
+                renderConfigScreen();
+            });
+        });
+
+        for(let i=0; i<currentConfig.players.length; i++) {
+            const preview = document.querySelector(`.color-preview[data-color-picker="${i}"]`);
+            const colorInput = document.getElementById(`colorPicker_${i}`);
+            if(preview && colorInput) {
+                preview.addEventListener('click', () => colorInput.click());
+                colorInput.addEventListener('change', (e) => {
+                    currentConfig.players[i].color = e.target.value;
+                    saveCurrentConfigToLocal();
+                    renderConfigScreen();
+                });
+            }
+        }
+
+        document.querySelectorAll('[data-remove-player]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const playerId = btn.dataset.removePlayer;
+                if(currentConfig.players.length <= 2) { showToast("Mínimo de 2 participantes!", true); return; }
+                currentConfig.players = currentConfig.players.filter(p => p.id !== playerId);
+                saveCurrentConfigToLocal();
+                renderConfigScreen();
+                showToast("Participante removido");
+            });
+        });
+
+        document.getElementById("addNewPlayerBtn")?.addEventListener('click', () => {
+            let maxNum = 0;
+            currentConfig.players.forEach(p => {
+                const m = p.name.match(/(\d+)$/);
+                if(m) maxNum = Math.max(maxNum, parseInt(m[1]));
+            });
+            let newNumber = maxNum + 1;
+            let newName = `Player ${newNumber}`;
+            let safeName = newName;
+            let counter = 1;
+            while(currentConfig.players.some(p=>p.name === safeName)) { safeName = `Player ${newNumber + counter}`; counter++; }
+            currentConfig.players.push({
+                id: generateId(),
+                name: safeName,
+                color: defaultColors[currentConfig.players.length % defaultColors.length]
+            });
+            saveCurrentConfigToLocal();
+            renderConfigScreen();
+            showToast(`➕ ${safeName} adicionado`);
+        });
+
+        document.getElementById("resetToTwoBtn")?.addEventListener('click', resetToTwoPlayers);
+    }
+
+    function startMatch() {
+        const gameNameInput = document.getElementById("gameNameInput");
+        const newGameName = gameNameInput.value.trim() || "Partida sem nome";
+        currentConfig.gameName = newGameName;
+        saveCurrentConfigToLocal();
+        
+        const namesSet = new Set();
+        for(let p of currentConfig.players) {
+            if(namesSet.has(p.name.toLowerCase())) {
+                showToast(`Nome "${p.name}" duplicado!`, true);
+                return;
+            }
+            namesSet.add(p.name.toLowerCase());
+        }
+        if(currentConfig.players.length < 2) { showToast("Mínimo 2 participantes!", true); return; }
+
+        currentGameName = currentConfig.gameName;
+        
+        const matchGameNameDisplay = document.getElementById("matchGameNameDisplay");
+        if(matchGameNameDisplay) {
+            matchGameNameDisplay.textContent = currentGameName;
+        }
+        
+        currentPlayersState = currentConfig.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: 0 }));
+        if(matchTimerInterval) clearInterval(matchTimerInterval);
+        matchStartTime = Date.now();
+        matchTimerInterval = setInterval(updateTimerDisplay, 1000);
+        matchActive = true;
+        showScreen('matchScreen');
+        renderMatchGrid();
+    }
+
+    function updateTimerDisplay() {
+        if(!matchStartTime) return;
+        const elapsed = Math.floor((Date.now() - matchStartTime) / 1000);
+        const h = Math.floor(elapsed / 3600);
+        const m = Math.floor((elapsed % 3600) / 60);
+        const s = elapsed % 60;
+        document.getElementById("timerDisplay").textContent = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }
+
+    function renderMatchGrid() {
+        const container = document.getElementById("matchPlayersGrid");
+        let html = '';
+        currentPlayersState.forEach(player => {
+            html += `
+                <div class="player-card" data-player-id="${player.id}" style="border-left-color: ${player.color};">
+                    <div class="player-name-display">${escapeHtml(player.name)}</div>
+                    <div class="player-score" style="color:${player.color};">${player.score}</div>
+                    <button class="undo-score" data-undo-id="${player.id}">↩️ Desfazer +1</button>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+
+        document.querySelectorAll('.player-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                if(e.target.classList.contains('undo-score')) return;
+                const playerId = card.dataset.playerId;
+                const player = currentPlayersState.find(p => p.id === playerId);
+                if(player) { player.score += 1; renderMatchGrid(); }
+            });
+        });
+        document.querySelectorAll('.undo-score').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const playerId = btn.dataset.undoId;
+                const player = currentPlayersState.find(p => p.id === playerId);
+                if(player && player.score > 0) { player.score -= 1; renderMatchGrid(); }
+                else if(player && player.score === 0) showToast("Pontuação já está zerada", true);
+            });
+        });
+    }
+
+    function openFinishModal() {
+        if(!matchActive) return;
+        document.getElementById("confirmModal").classList.add("active");
+    }
+
+    function finalizeMatchConfirmed() {
+        if(!matchActive) return;
+        if(matchTimerInterval) clearInterval(matchTimerInterval);
+        const endTime = Date.now();
+        const durationSeconds = Math.floor((endTime - matchStartTime) / 1000);
+        const durationStr = formatDuration(durationSeconds);
+        const historyEntry = {
+            id: generateId(),
+            gameName: currentGameName,
+            date: new Date().toLocaleString(),
+            timestamp: Date.now(),
+            duration: durationStr,
+            durationSeconds,
+            players: currentPlayersState.map(p => ({ name: p.name, score: p.score, color: p.color }))
+        };
+        let history = loadHistory();
+        history.unshift(historyEntry);
+        if(history.length > 50) history = history.slice(0,50);
+        localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history));
+        matchActive = false;
+        showToast(`✅ Partida finalizada! Duração: ${durationStr}`);
+        showScreen('configScreen');
+        loadLastConfig();
+    }
+
+    function loadHistory() { return JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]"); }
+
+    function formatDuration(sec) {
+        let h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        if(h>0) return `${h}h ${m}m ${s}s`;
+        if(m>0) return `${m}m ${s}s`;
+        return `${s}s`;
+    }
+
+    // Funções de exportação
+    function exportToJSON() {
+        const history = loadHistory();
+        if(history.length === 0) {
+            showToast("❌ Nenhum histórico para exportar!", true);
+            return;
+        }
+        
+        const dataStr = JSON.stringify(history, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `historico_mardador_${new Date().toISOString().slice(0,19)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`✅ Histórico exportado em JSON (${history.length} partidas)`);
+    }
+
+    function exportToCSV() {
+        const history = loadHistory();
+        if(history.length === 0) {
+            showToast("❌ Nenhum histórico para exportar!", true);
+            return;
+        }
+        
+        // Cabeçalho do CSV
+        let csvRows = [];
+        csvRows.push(["Data/Hora", "Jogo", "Duração", "Vencedor(es)", "Detalhes"]);
+        
+        history.forEach(match => {
+            const sortedPlayers = [...match.players].sort((a,b) => b.score - a.score);
+            const winners = sortedPlayers.filter(p => p.score === sortedPlayers[0].score).map(p => p.name).join(", ");
+            const details = sortedPlayers.map(p => `${p.name}: ${p.score}pts`).join(" | ");
+            csvRows.push([
+                match.date,
+                match.gameName,
+                match.duration,
+                winners,
+                details
+            ]);
+        });
+        
+        const csvContent = csvRows.map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `historico_mardador_${new Date().toISOString().slice(0,19)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`✅ Histórico exportado em CSV (${history.length} partidas)`);
+    }
+
+    function clearHistory() {
+        document.getElementById("clearHistoryModal").classList.add("active");
+    }
+
+    function confirmClearHistory() {
+        localStorage.setItem(STORAGE_HISTORY, JSON.stringify([]));
+        renderHistoryScreen();
+        showToast("🗑️ Histórico limpo com sucesso!");
+        document.getElementById("clearHistoryModal").classList.remove("active");
+    }
+
+    function renderHistoryScreen() {
+        const historyContainer = document.getElementById("historyList");
+        const history = loadHistory();
+        if(history.length === 0) {
+            historyContainer.innerHTML = `<div style="text-align:center; padding: 3rem; background:#1e293b; border-radius: 1.5rem; color:#cbd5e1;">📭 Nenhuma partida finalizada ainda.</div>`;
+            return;
+        }
+        let html = '';
+        history.forEach(match => {
+            const sorted = [...match.players].sort((a,b)=> b.score - a.score);
+            html += `
+                <div class="history-item">
+                    <div class="history-header">
+                        <span class="history-game-name">🎲 ${escapeHtml(match.gameName)}</span>
+                        <span>📅 ${match.date}</span>
+                        <span>⏱️ ${match.duration}</span>
+                    </div>
+                    <div class="history-rank">
+                        ${sorted.map(p => `<span class="rank-player" style="border-left-color: ${p.color || '#aaa'}; color: #f1f5f9;">${escapeHtml(p.name)}: <strong>${p.score}</strong> pts</span>`).join('')}
+                    </div>
+                </div>
+            `;
+        });
+        historyContainer.innerHTML = html;
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        if(screenId === 'historyScreen') renderHistoryScreen();
+        if(screenId === 'configScreen' && matchTimerInterval) clearInterval(matchTimerInterval);
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+
+    function bindEvents() {
+        document.getElementById("startMatchBtn")?.addEventListener('click', startMatch);
+        document.getElementById("viewHistoryBtn")?.addEventListener('click', () => showScreen('historyScreen'));
+        document.getElementById("backToConfigFromHistory")?.addEventListener('click', () => showScreen('configScreen'));
+        document.getElementById("backToConfigFromMatch")?.addEventListener('click', () => {
+            if(matchTimerInterval) clearInterval(matchTimerInterval);
+            matchActive = false;
+            showScreen('configScreen');
+            loadLastConfig();
+            showToast("Partida cancelada");
+        });
+        document.getElementById("finishMatchBtn")?.addEventListener('click', openFinishModal);
+        document.getElementById("modalCancelBtn")?.addEventListener('click', () => document.getElementById("confirmModal").classList.remove("active"));
+        document.getElementById("modalConfirmBtn")?.addEventListener('click', () => {
+            document.getElementById("confirmModal").classList.remove("active");
+            finalizeMatchConfirmed();
+        });
+        
+        // Botões de exportação
+        document.getElementById("exportJsonBtn")?.addEventListener('click', exportToJSON);
+        document.getElementById("exportCsvBtn")?.addEventListener('click', exportToCSV);
+        document.getElementById("clearHistoryBtn")?.addEventListener('click', clearHistory);
+        
+        // Modal de limpar histórico
+        document.getElementById("clearModalCancelBtn")?.addEventListener('click', () => document.getElementById("clearHistoryModal").classList.remove("active"));
+        document.getElementById("clearModalConfirmBtn")?.addEventListener('click', confirmClearHistory);
+        
+        document.getElementById("gameNameInput")?.addEventListener('change', (e) => {
+            currentConfig.gameName = e.target.value.trim() || "Partida Rápida";
+            saveCurrentConfigToLocal();
+        });
+    }
+
+    function init() { loadLastConfig(); bindEvents(); }
+    init();
+</script>
+</body>
+</html>
